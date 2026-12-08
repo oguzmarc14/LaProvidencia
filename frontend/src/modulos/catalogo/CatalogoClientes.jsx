@@ -1,6 +1,6 @@
 import EtiquetasCategoria, { colorCategoria } from "./EtiquetasCategoria";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ChevronLeft, ChevronRight, Layers3, Maximize2, MessageCircle, Palette, Phone, Ruler, Tag, X } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ChevronLeft, ChevronRight, Layers3, Maximize2, MessageCircle, Palette, Phone, Ruler, Tag, X } from "lucide-react";
 import { catalogoClientes, categorias, apartadosCatalogo, nombreCategoria } from "./catalogoService";
 import PortadaProvidencia from "./PortadaProvidencia";
 import { telefono } from "./datosSitio";
@@ -16,14 +16,14 @@ function BotonWhatsApp({ producto, whatsapp, amplio = false }) {
       href={whatsappUrl(whatsapp, `Hola, me interesa cotizar: ${producto.nombre}.`)}
       target="_blank" rel="noreferrer" aria-label={`Cotizar ${producto.nombre} por WhatsApp`}>
       <span className="lp-whatsapp-icono" aria-hidden="true"><MessageCircle size={26}/><Phone size={12}/></span>
-      {amplio && "Cotizar por WhatsApp"}
+      {amplio ? "Cotizar por WhatsApp" : "Cotizar"}
     </a>
   );
 }
 
 function FotoProducto({ producto, indice = 0 }) {
   const imagen = producto.imagenes[indice];
-  return imagen ? <img className="lp-foto-producto" src={imagen} alt={`${producto.nombre}, foto ${indice + 1}`} loading="lazy"/> : null;
+  return imagen ? <img className="lp-foto-producto" src={imagen} alt={`${producto.nombre}, foto ${indice + 1}`} loading="lazy" decoding="async"/> : <span className="lp-foto-producto lp-foto-vacia">Sin fotografía</span>;
 }
 
 function Tarjeta({ producto, whatsapp, abrir, categoriasApartado }) {
@@ -37,13 +37,13 @@ function Tarjeta({ producto, whatsapp, abrir, categoriasApartado }) {
         <div className="lp-producto-texto">
           <span className={`mb-2 inline-block self-start rounded-full px-3 py-1 text-xs font-bold ${color}`}>{nombreCategoria(categoria)}</span>
           <h4>{producto.nombre}</h4>
-          {producto.precio != null && <p className="lp-precio">{producto.precioDesde && "Desde "}{precioFicha.format(producto.precio)} MXN/{producto.unidad}</p>}
+          {producto.precio != null && <p className="lp-precio">{producto.precioDesde && "Desde "}<strong>{precioFicha.format(producto.precio)}</strong> <span>MXN/{producto.unidad}</span></p>}
           <p className="lp-producto-resumen">{producto.caracteristicas}</p>
         </div>
       </button>
       <div className="lp-producto-acciones">
         <button type="button" className="lp-ver-mas" onClick={() => abrir(producto)} aria-haspopup="dialog">
-          Ver más <ChevronRight size={18} aria-hidden="true"/>
+          Ver producto <ChevronRight size={18} aria-hidden="true"/>
         </button>
         <BotonWhatsApp producto={producto} whatsapp={whatsapp}/>
       </div>
@@ -75,7 +75,7 @@ export function FichaProducto({ producto, whatsapp, cerrar }) {
         if (e.key === "ArrowRight") mover(1);
       }}>
       <div className="lp-ficha-contenido">
-        <button type="button" className="lp-ficha-cerrar" aria-label="Cerrar ficha" onClick={cerrar}>Cerrar <X size={21} aria-hidden="true"/></button>
+        <button type="button" className="lp-ficha-cerrar" aria-label="Cerrar ficha" onClick={cerrar}><X size={21} aria-hidden="true"/></button>
         <div className="lp-ficha-galeria">
           <div className="lp-ficha-foto">
             {total ? <FotoProducto producto={producto} indice={foto}/> : <p className="grid min-h-40 place-items-center text-slate-600">Sin fotografía</p>}
@@ -85,10 +85,11 @@ export function FichaProducto({ producto, whatsapp, cerrar }) {
             </>}
           </div>
           {total > 1 && <div className="lp-ficha-miniaturas">
-            {producto.imagenes.map((imagen, i) => <button key={i} type="button" aria-label={`Ver foto ${i + 1}`} aria-pressed={foto === i} onClick={() => setFoto(i)}><img src={imagen} alt=""/></button>)}
+            {producto.imagenes.map((imagen, i) => <button key={i} type="button" aria-label={`Ver foto ${i + 1}`} aria-pressed={foto === i} onClick={() => setFoto(i)}><img src={imagen} alt="" loading="lazy" decoding="async"/></button>)}
           </div>}
         </div>
         <div className="lp-ficha-datos">
+          <span className="lp-ficha-categoria">{nombreCategoria(producto.categoria)}</span>
           <h3 id="lp-ficha-titulo">{producto.nombre}</h3>
           {producto.precio != null && <div className="lp-ficha-precio">
             <Tag size={23} aria-hidden="true"/>
@@ -103,7 +104,11 @@ export function FichaProducto({ producto, whatsapp, cerrar }) {
             {producto.medidas && <div><Ruler size={23} aria-hidden="true"/><span><dt>Dimensiones</dt><dd>{producto.medidas}</dd></span></div>}
             {acabados.length > 0 && <div className="lp-ficha-acabados"><Palette size={27} aria-hidden="true"/><span><dt>Acabados</dt><dd>{acabados.map((acabado, i) => <span key={i}>{acabado}</span>)}</dd></span></div>}
           </dl>
-          {whatsapp && <BotonWhatsApp producto={producto} whatsapp={whatsapp} amplio/>}
+          <div className="lp-ficha-acciones">
+            {whatsapp && <BotonWhatsApp producto={producto} whatsapp={whatsapp} amplio/>}
+            <button type="button" className="lp-ficha-volver" onClick={cerrar}><ArrowLeft size={18} aria-hidden="true"/> Volver al catálogo</button>
+          </div>
+          <p className="lp-ficha-ayuda">Consulta disponibilidad y detalles de entrega directamente con La Providencia.</p>
         </div>
       </div>
     </dialog>
