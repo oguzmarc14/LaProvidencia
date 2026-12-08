@@ -68,6 +68,33 @@ admin.delete("/productos/:id", async (req, res) => {
   res.json({ mensaje: "Producto eliminado." });
 });
 
+// Lightweight public catalog: image bytes are requested separately by the browser.
+router.get("/productos/ligero", async (req, res) => {
+  const proyeccion = Object.fromEntries(campos.split(" ").filter(c => c !== "imagenes").map(c => [c, 1]));
+  proyeccion.totalImagenes = { $size: { $ifNull: ["$imagenes", []] } };
+  const [productos, acceso] = await Promise.all([
+    Producto.aggregate([{ $match: { estado: "publicado" } }, { $sort: { categoria: 1, nombre: 1 } }, { $project: proyeccion }]),
+    Acceso.findById(accesoId).select("whatsapp").lean(),
+  ]);
+  res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=30");
+  res.json({ productos: productos.map(({ totalImagenes, ...producto }) => ({
+    ...producto, imagenes: Array.from({ length: totalImagenes }, (_, i) => `/api/catalogo/productos/${producto._id}/imagenes/${i}`),
+  })), whatsapp: acceso?.whatsapp || "" });
+});
+
+router.get("/productos/:id/imagenes/:indice", async (req, res) => {
+  const { id, indice } = req.params;
+  if (!/^[a-f0-9]{24}$/i.test(id) || !/^[0-7]$/.test(indice)) return res.sendStatus(404);
+  const producto = await Producto.findOne({ _id: id, estado: "publicado" })
+    .select({ imagenes: { $slice: [Number(indice), 1] } }).lean();
+  const foto = producto?.imagenes?.[0];
+  const partes = typeof foto === "string" && /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(foto);
+  if (!partes) return res.sendStatus(404);
+  res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=30");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.type("image/" + partes[1]).send(Buffer.from(partes[2], "base64"));
+});
+
 router.get("/productos", async (req, res) => {
   const [productos, acceso] = await Promise.all([
     Producto.find({ estado: "publicado" }).select(campos).sort({ categoria: 1, nombre: 1 }).lean(),
