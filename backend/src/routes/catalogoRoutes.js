@@ -73,6 +73,8 @@ router.get("/productos", async (req, res) => {
     Producto.find({ estado: "publicado" }).select(campos).sort({ categoria: 1, nombre: 1 }).lean(),
     Acceso.findById(accesoId).select("whatsapp").lean(),
   ]);
+  // Only the anonymous published catalog may be cached; admin and errors remain no-store.
+  res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=30");
   res.json({ productos, whatsapp: acceso?.whatsapp || "" });
 });
 
